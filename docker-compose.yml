@@ -1,11 +1,11 @@
-# 今天吃什么 - AI美食推荐助手
+# Chef-AI - AI美食推荐助手
 # Docker Compose 配置文件
 
 services:
   # Neo4j 图数据库
   neo4j:
-    image: neo4j:5.11-community
-    container_name: what-to-eat-neo4j
+    image: neo4j:5.18
+    container_name: chef-ai-neo4j
     environment:
       - NEO4J_AUTH=neo4j/all-in-rag
       - NEO4J_PLUGINS=["apoc", "graph-data-science"]
@@ -32,8 +32,8 @@ services:
 
   # Milvus 向量数据库依赖服务
   milvus-etcd:
-    image: quay.io/coreos/etcd:v3.5.5
-    container_name: what-to-eat-milvus-etcd
+    image: quay.io/coreos/etcd:v3.5.18
+    container_name: chef-ai-milvus-etcd
     environment:
       - ETCD_AUTO_COMPACTION_MODE=revision
       - ETCD_AUTO_COMPACTION_RETENTION=1000
@@ -51,7 +51,7 @@ services:
 
   milvus-minio:
     image: minio/minio:RELEASE.2023-03-20T20-16-18Z
-    container_name: what-to-eat-milvus-minio
+    container_name: chef-ai-milvus-minio
     environment:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin
@@ -70,8 +70,8 @@ services:
 
   # Milvus 向量数据库
   milvus-standalone:
-    image: milvusdb/milvus:v2.3.2
-    container_name: what-to-eat-milvus-standalone
+    image: milvusdb/milvus:v2.5.10
+    container_name: chef-ai-milvus-standalone
     command: ["milvus", "run", "standalone"]
     environment:
       ETCD_ENDPOINTS: milvus-etcd:2379
@@ -94,10 +94,22 @@ services:
       retries: 3
     restart: unless-stopped
 
+  # Milvus 管理界面 (Attu)
+  attu:
+    image: zilliz/attu:v2.5
+    container_name: chef-ai-attu
+    environment:
+      MILVUS_URL: milvus-standalone:19530
+    ports:
+      - "8001:3000"
+    depends_on:
+      - milvus-standalone
+    restart: unless-stopped
+
   # Neo4j 数据自动导入服务
   neo4j-init:
-    image: neo4j:5.11-community
-    container_name: what-to-eat-neo4j-init
+    image: neo4j:5.18
+    container_name: chef-ai-neo4j-init
     environment:
       - NEO4J_AUTH=neo4j/all-in-rag
     volumes:
@@ -124,7 +136,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    container_name: what-to-eat-backend
+    container_name: chef-ai-backend
     environment:
       - PYTHONPATH=/app
       - DOCKER_ENV=true
@@ -166,7 +178,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: runner
-    container_name: what-to-eat-frontend
+    container_name: chef-ai-frontend
     environment:
       - NODE_ENV=production
       - NEXT_PUBLIC_API_URL=http://localhost:8000
@@ -188,7 +200,7 @@ services:
   # Nginx 反向代理
   nginx:
     image: nginx:alpine
-    container_name: what-to-eat-nginx
+    container_name: chef-ai-nginx
     ports:
       - "80:80"
     volumes:
@@ -215,4 +227,4 @@ volumes:
 
 networks:
   default:
-    name: what-to-eat-network
+    name: chef-ai-network
