@@ -151,6 +151,8 @@ services:
       # 统一API配置
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.moonshot.cn/v1}
+      # HuggingFace镜像（国内网络加速）
+      - HF_ENDPOINT=https://hf-mirror.com
     ports:
       - "8000:8000"
     volumes:
@@ -178,10 +180,11 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: runner
+      args:
+        NEXT_PUBLIC_API_URL: ""
     container_name: chef-ai-frontend
     environment:
       - NODE_ENV=production
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
       - HOSTNAME=0.0.0.0
       - HOST=0.0.0.0
     ports:

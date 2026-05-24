@@ -1,6 +1,9 @@
 # 多阶段构建 - 构建阶段
 FROM node:18-alpine AS builder
 
+# 接收构建参数
+ARG NEXT_PUBLIC_API_URL
+
 # 设置工作目录
 WORKDIR /app
 
@@ -20,6 +23,9 @@ COPY postcss.config.js ./
 COPY src ./src
 COPY public ./public
 
+# 设置环境变量用于构建
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
 # 构建应用
 RUN npm run build
 
@@ -28,6 +34,9 @@ FROM node:18-alpine AS runner
 
 # 设置工作目录
 WORKDIR /app
+
+# 安装 curl 用于健康检查
+RUN apk add --no-cache curl
 
 # 创建非root用户
 RUN addgroup --system --gid 1001 nodejs

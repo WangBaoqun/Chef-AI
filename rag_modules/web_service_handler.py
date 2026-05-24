@@ -10,6 +10,8 @@ import concurrent.futures
 from datetime import datetime
 from typing import Dict, Any, Optional
 
+from flask import jsonify
+
 logger = logging.getLogger(__name__)
 
 class WebServiceHandler:
